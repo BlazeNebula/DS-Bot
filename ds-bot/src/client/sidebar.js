@@ -893,13 +893,13 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings, openO
   const switchSurface = typeof actions.setSurface === 'function' ? () => actions.setSurface('agent') : null
   return h(Fragment, null,
     h('span', { className: 'bt-gear-row' },
+      h('button', { ref: button, type: 'button', className: 'bt-account', 'aria-label': t('Account'), 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: toggle },
+        h('span', { className: 'bt-you', 'aria-hidden': true }, h(GearIcon))),
       switchSurface ? h('button', {
         type: 'button', className: 'bt-account bt-agent-switch',
         'aria-label': t('Switch to classic Agent mode'), title: t('Switch to classic Agent mode'),
         onClick: switchSurface,
-      }, h('span', { className: 'bt-you', 'aria-hidden': true }, h(SwitchIcon))) : null,
-      h('button', { ref: button, type: 'button', className: 'bt-account', 'aria-label': t('Account'), 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: toggle },
-        h('span', { className: 'bt-you', 'aria-hidden': true }, h(GearIcon)))),
+      }, h('span', { className: 'bt-you', 'aria-hidden': true }, h(SwitchIcon))) : null),
     open && box ? createPortal(h('div', { ref: menuRef, className: 'bt-menu bt-menu-up bt-account-menu', role: 'menu', 'aria-label': t('Account'), style: box },
       confirm !== null ? h('div', { className: 'bt-confirm', role: 'alertdialog', 'aria-label': accountT('signOut') },
         h('p', { className: 'bt-confirm-text' }, accountT(confirm === 'running' ? 'signOutRunningDescription' : confirm === 'unknown' ? 'signOutUnknownDescription' : 'signOutDescription')),

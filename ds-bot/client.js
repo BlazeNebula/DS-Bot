@@ -15550,18 +15550,18 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings, openOnboardi
     (0, import_react33.createElement)(
       "span",
       { className: "bt-gear-row" },
+      (0, import_react33.createElement)(
+        "button",
+        { ref: button, type: "button", className: "bt-account", "aria-label": t("Account"), "aria-haspopup": "menu", "aria-expanded": open, onClick: toggle },
+        (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(GearIcon))
+      ),
       switchSurface ? (0, import_react33.createElement)("button", {
         type: "button",
         className: "bt-account bt-agent-switch",
         "aria-label": t("Switch to classic Agent mode"),
         title: t("Switch to classic Agent mode"),
         onClick: switchSurface
-      }, (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(SwitchIcon))) : null,
-      (0, import_react33.createElement)(
-        "button",
-        { ref: button, type: "button", className: "bt-account", "aria-label": t("Account"), "aria-haspopup": "menu", "aria-expanded": open, onClick: toggle },
-        (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(GearIcon))
-      )
+      }, (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(SwitchIcon))) : null
     ),
     open && box ? (0, import_react_dom5.createPortal)((0, import_react33.createElement)(
       "div",
