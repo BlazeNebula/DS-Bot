@@ -15543,14 +15543,25 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings, openOnboardi
   ];
   if (signedIn) groups.push([[accountT("signOut"), SignOutIcon, askSignOut, void 0, true]]);
   else if (signedOut) groups.push([[t("Sign in to DeepSeek"), SignInIcon, () => actions.signIn()]]);
-  if (typeof actions.setSurface === "function") groups.push([[t("Switch to classic Agent mode"), SwitchIcon, () => actions.setSurface("agent")]]);
+  const switchSurface = typeof actions.setSurface === "function" ? () => actions.setSurface("agent") : null;
   return (0, import_react33.createElement)(
     import_react33.Fragment,
     null,
     (0, import_react33.createElement)(
-      "button",
-      { ref: button, type: "button", className: "bt-account", "aria-label": t("Account"), "aria-haspopup": "menu", "aria-expanded": open, onClick: toggle },
-      (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(GearIcon))
+      "span",
+      { className: "bt-gear-row" },
+      switchSurface ? (0, import_react33.createElement)("button", {
+        type: "button",
+        className: "bt-account bt-agent-switch",
+        "aria-label": t("Switch to classic Agent mode"),
+        title: t("Switch to classic Agent mode"),
+        onClick: switchSurface
+      }, (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(SwitchIcon))) : null,
+      (0, import_react33.createElement)(
+        "button",
+        { ref: button, type: "button", className: "bt-account", "aria-label": t("Account"), "aria-haspopup": "menu", "aria-expanded": open, onClick: toggle },
+        (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(GearIcon))
+      )
     ),
     open && box ? (0, import_react_dom5.createPortal)((0, import_react33.createElement)(
       "div",
@@ -15741,6 +15752,11 @@ var SIDEBAR_CSS = `
 .bt-confirm-go{height:28px;padding:0 14px;border:0;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .12s ease}
 .bt-confirm-go:hover:not(:disabled){opacity:.9}
 .bt-confirm-go:disabled{opacity:.6;cursor:default}
+/* The classic Agent switch rides beside the settings gear: two 36px chips in one row,
+   so the gear keeps the shell's launcher seat and the switch stays visible. */
+.bt-gear-row{display:inline-flex;align-items:center;gap:2px}
+.bt-agent-switch{color:var(--bt-ink-2)}
+.bt-agent-switch:hover{color:var(--bt-ink)}
 .bt-side-top .bt-brand{cursor:default;padding-left:6px}
 .bt-side-top .bt-brand:hover{background:none}
 .bt-brand .bt-mark{flex:none}

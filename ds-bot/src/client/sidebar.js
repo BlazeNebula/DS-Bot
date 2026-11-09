@@ -887,11 +887,19 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings, openO
   ]
   if (signedIn) groups.push([[accountT('signOut'), SignOutIcon, askSignOut, undefined, true]])
   else if (signedOut) groups.push([[t('Sign in to DeepSeek'), SignInIcon, () => actions.signIn()]])
-  // Settings → Mode carries the same switch; the account menu keeps it one click away.
-  if (typeof actions.setSurface === 'function') groups.push([[t('Switch to classic Agent mode'), SwitchIcon, () => actions.setSurface('agent')]])
+  // Settings → Mode carries the same switch. In the footer row it sits beside the
+  // settings gear as its own visible button, so leaving Bot mode is one click away
+  // instead of one click into a menu.
+  const switchSurface = typeof actions.setSurface === 'function' ? () => actions.setSurface('agent') : null
   return h(Fragment, null,
-    h('button', { ref: button, type: 'button', className: 'bt-account', 'aria-label': t('Account'), 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: toggle },
-      h('span', { className: 'bt-you', 'aria-hidden': true }, h(GearIcon))),
+    h('span', { className: 'bt-gear-row' },
+      switchSurface ? h('button', {
+        type: 'button', className: 'bt-account bt-agent-switch',
+        'aria-label': t('Switch to classic Agent mode'), title: t('Switch to classic Agent mode'),
+        onClick: switchSurface,
+      }, h('span', { className: 'bt-you', 'aria-hidden': true }, h(SwitchIcon))) : null,
+      h('button', { ref: button, type: 'button', className: 'bt-account', 'aria-label': t('Account'), 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: toggle },
+        h('span', { className: 'bt-you', 'aria-hidden': true }, h(GearIcon)))),
     open && box ? createPortal(h('div', { ref: menuRef, className: 'bt-menu bt-menu-up bt-account-menu', role: 'menu', 'aria-label': t('Account'), style: box },
       confirm !== null ? h('div', { className: 'bt-confirm', role: 'alertdialog', 'aria-label': accountT('signOut') },
         h('p', { className: 'bt-confirm-text' }, accountT(confirm === 'running' ? 'signOutRunningDescription' : confirm === 'unknown' ? 'signOutUnknownDescription' : 'signOutDescription')),
@@ -1095,6 +1103,11 @@ export const SIDEBAR_CSS = `
 .bt-confirm-go{height:28px;padding:0 14px;border:0;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .12s ease}
 .bt-confirm-go:hover:not(:disabled){opacity:.9}
 .bt-confirm-go:disabled{opacity:.6;cursor:default}
+/* The classic Agent switch rides beside the settings gear: two 36px chips in one row,
+   so the gear keeps the shell's launcher seat and the switch stays visible. */
+.bt-gear-row{display:inline-flex;align-items:center;gap:2px}
+.bt-agent-switch{color:var(--bt-ink-2)}
+.bt-agent-switch:hover{color:var(--bt-ink)}
 .bt-side-top .bt-brand{cursor:default;padding-left:6px}
 .bt-side-top .bt-brand:hover{background:none}
 .bt-brand .bt-mark{flex:none}
