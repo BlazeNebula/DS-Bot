@@ -1,0 +1,158 @@
+// The shell lets the user drag the transcript column wider, and remembers it under
+// `dsh.conversation.contentWidth`. The Bot surface pins that column to a fixed 960px
+// instead, so the same drag has no effect here. This module reads that same stored
+// preference with the shell's own floor and edge budget and republishes the width as
+// `--bt-chat-content-width`, then puts the two drag handles back so the width can be
+// changed from the Bot surface too. A width dragged on either surface therefore
+// applies to both.
+
+/** localStorage key the shell uses for the dragged transcript width, in px. */
+const WIDTH_PREF_KEY = 'dsh.conversation.contentWidth'
+
+/** The shell's floor for a dragged content width. */
+const CONTENT_MIN = 640
+
+/** Horizontal room the shell keeps for both handles and their safe edge zones. */
+const CONTENT_EDGE_BUDGET = 176
+
+/** Width the Bot surface used before this was adjustable. */
+const DEFAULT_WIDTH = 960
+
+/** The conversation body the shell measures for its own width handles. */
+const COLUMN = '[data-conversation-content]'
+
+/** Read the persisted width preference, or null when absent or corrupt. */
+export function readContentWidthPreference() {
+  try {
+    const raw = localStorage.getItem(WIDTH_PREF_KEY)
+    if (raw === null) return null
+    const value = Number(raw)
+    return Number.isFinite(value) && value > 0 ? value : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Resolve the width to show for a column of `columnWidth` px: the shell's own clamp
+ * once a preference exists, and the Bot surface's previous fixed width until then.
+ */
+export function resolveContentWidth(columnWidth, preference) {
+  if (preference === null) return Math.max(0, Math.min(DEFAULT_WIDTH, columnWidth))
+  const max = Math.max(CONTENT_MIN, columnWidth - CONTENT_EDGE_BUDGET)
+  return Math.min(Math.max(preference, CONTENT_MIN), max)
+}
+
+/**
+ * Publish `--bt-chat-content-width` from the stored preference and mount the two
+ * draggable edges. Returns a disposer.
+ */
+export function installContentWidth() {
+  const root = document.documentElement
+  const grips = new Map()
+  let frame = null
+  let disposed = false
+
+  const column = () => document.querySelector(COLUMN)
+
+  const place = (node, width) => {
+    const box = node.getBoundingClientRect()
+    const left = box.left + Math.max(0, (box.width - width) / 2)
+    for (const [side, grip] of grips) {
+      grip.style.top = `${box.top}px`
+      grip.style.height = `${box.height}px`
+      grip.style.left = `${side === 'left' ? left - 8 : left + width}px`
+    }
+  }
+
+  const publish = () => {
+    if (disposed) return
+    const node = column()
+    if (node === null) return
+    const width = resolveContentWidth(node.offsetWidth, readContentWidthPreference())
+    root.style.setProperty('--bt-chat-content-width', `${width}px`)
+    place(node, width)
+  }
+
+  const schedule = () => {
+    if (frame !== null || disposed) return
+    frame = requestAnimationFrame(() => {
+      frame = null
+      publish()
+    })
+  }
+
+  const persist = (width) => {
+    try {
+      localStorage.setItem(WIDTH_PREF_KEY, `${Math.round(width)}`)
+    } catch {
+      // A blocked storage area only costs the preference, not the drag.
+    }
+  }
+
+  const onPointerDown = (side, event) => {
+    if (event.button !== 0) return
+    const node = column()
+    if (node === null) return
+    const grip = event.currentTarget
+    event.preventDefault()
+    grip.setPointerCapture(event.pointerId)
+    grip.toggleAttribute('data-dragging', true)
+    const origin = event.clientX
+    const box = node.getBoundingClientRect()
+    const base = resolveContentWidth(node.offsetWidth, readContentWidthPreference())
+    let latest = base
+    const move = (moveEvent) => {
+      const dx = moveEvent.clientX - origin
+      const outward = side === 'right' ? dx : -dx
+      latest = resolveContentWidth(box.width, base + outward * 2)
+      root.style.setProperty('--bt-chat-content-width', `${latest}px`)
+      place(node, latest)
+    }
+    const finish = (commit) => {
+      grip.removeEventListener('pointermove', move)
+      grip.removeEventListener('pointerup', up)
+      grip.removeEventListener('pointercancel', cancel)
+      grip.removeEventListener('lostpointercapture', cancel)
+      grip.removeAttribute('data-dragging')
+      if (commit) persist(latest)
+      publish()
+    }
+    const up = () => finish(true)
+    const cancel = () => finish(false)
+    grip.addEventListener('pointermove', move)
+    grip.addEventListener('pointerup', up)
+    grip.addEventListener('pointercancel', cancel)
+    grip.addEventListener('lostpointercapture', cancel)
+  }
+
+  for (const side of ['left', 'right']) {
+    const grip = document.createElement('div')
+    grip.className = 'bt-wgrip'
+    grip.dataset.side = side
+    grip.setAttribute('aria-hidden', 'true')
+    grip.addEventListener('pointerdown', (event) => onPointerDown(side, event))
+    document.body.appendChild(grip)
+    grips.set(side, grip)
+  }
+
+  publish()
+  // The conversation mounts, remounts and resizes under us; follow all three.
+  const observer = new MutationObserver(schedule)
+  observer.observe(document.body, { childList: true, subtree: true })
+  window.addEventListener('resize', schedule)
+  window.addEventListener('storage', schedule)
+  const poll = setInterval(schedule, 1000)
+
+  return () => {
+    disposed = true
+    observer.disconnect()
+    window.removeEventListener('resize', schedule)
+    window.removeEventListener('storage', schedule)
+    clearInterval(poll)
+    if (frame !== null) cancelAnimationFrame(frame)
+    for (const grip of grips.values()) grip.remove()
+    grips.clear()
+    root.style.removeProperty('--bt-chat-content-width')
+  }
+}

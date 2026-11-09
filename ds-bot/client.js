@@ -3369,14 +3369,14 @@ html[data-windows-titlebar]:not([data-fullscreen]) :is(.bt-pane,.bt-panel)::befo
 .bt-pane{position:fixed;top:var(--dsh-frame-chrome-top,0px);right:0;bottom:0;z-index:45;pointer-events:auto;background:var(--bt-main);color:var(--bt-ink);display:flex;font-family:var(--bt-font)}
 .bt-dialog{flex:1;display:flex;flex-direction:column;min-width:0}
 .bt-dialog .bt-head{height:62px}
-.bt-dialog-log{flex:1;overflow-y:auto;padding:8px 16px 20px;width:100%;max-width:var(--dsh-chat-content-width,748px);margin:0 auto;box-sizing:border-box}
+.bt-dialog-log{flex:1;overflow-y:auto;padding:8px 16px 20px;width:100%;max-width:var(--bt-chat-content-width,var(--dsh-chat-content-width,748px));margin:0 auto;box-sizing:border-box}
 .bt-dialog-foot{display:flex;justify-content:center;padding:10px 10px 16px}
 .bt-exchange{animation:bt-sheet-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing} both,bt-veil-in .24s ease-out both}
 .bt-exchange[data-leaving]{animation:bt-sheet-out .22s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
 @keyframes bt-sheet-in{from{transform:translateY(24px)}}
 @keyframes bt-sheet-out{to{opacity:0;transform:translateY(16px);filter:blur(4px)}}
 .bt-exchange .bt-dialog{position:relative}
-.bt-exchange .bt-dialog-log{max-width:none;margin:0;padding:39px max(16px,calc((100% - 960px)/2)) 116px;scrollbar-width:thin}
+.bt-exchange .bt-dialog-log{max-width:none;margin:0;padding:39px max(16px,calc((100% - var(--bt-chat-content-width,960px))/2)) 116px;scrollbar-width:thin}
 .bt-exchange .bt-tools{display:none}
 .bt-fold{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:4px;white-space:normal}
 .bt-fold-code{position:relative}
@@ -3640,6 +3640,11 @@ html:not([data-windows-titlebar]) [class*="_footArea"],:not([class*="_collapsed"
 [class*="_footArea"]>[class*="_settingsArea"]{grid-column:1;order:1;width:auto!important}
 [class*="_footArea"] button[aria-label="Settings"]{width:auto!important;padding:0!important;background:none!important;border-radius:50%!important;height:auto!important}
 [class*="_widthHandle"]{display:none!important}
+/* The drag edges chat-width.js puts back: the shell's own handles are hidden above,
+   because a Bot surface pins the column and they had nothing to move. */
+.bt-wgrip{position:fixed;width:8px;z-index:44;cursor:col-resize;touch-action:none;background:none}
+.bt-wgrip::after{content:"";position:absolute;top:50%;left:3px;width:2px;height:44px;transform:translateY(-50%);border-radius:1px;background:var(--bt-line-2);opacity:0;transition:opacity .12s ease}
+.bt-wgrip:hover::after,.bt-wgrip[data-dragging]::after{opacity:1}
 
 .bt-voice-pane{flex-direction:column;align-items:center;justify-content:center;animation:bt-fade .2s ease-out}
 .bt-voice-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;max-width:560px;text-align:center}
@@ -4029,7 +4034,10 @@ header[class*="_header"] .bt-head{flex:1 1 auto;width:100%}
    keep no-drag. The data-slot anchor must not take no-drag, or the bar inherits it. */
 html[data-platform=darwin] header[class*="_header"]:has(.bt-head) .bt-head{pointer-events:auto;-webkit-app-region:drag}
 html[data-platform=darwin] header[class*="_header"]:has(.bt-head) :is(a,button,input,textarea,select,[role=button],[role=menuitem],[role=menu],[contenteditable=true]){-webkit-app-region:no-drag}
-[class*="_body"]:has(> [class*="_scrollBody"]){--dsh-chat-content-width:min(960px,100%)}
+/* chat-width.js resolves the width the user dragged on either surface, with the
+   shell's own floor and edge budget; the fallback keeps the old fixed column until
+   the first drag. */
+[class*="_body"]:has(> [class*="_scrollBody"]){--dsh-chat-content-width:var(--bt-chat-content-width,min(960px,100%))}
 /* The shell writes the column's width on the conversation root at every resize, only to
    derive the content width that the rule above replaces. Inherited, each write restyled
    the whole conversation: once a frame while the details panel glides, most in a long
@@ -4335,6 +4343,126 @@ function installCompiledStyles(text, tag) {
     document.removeEventListener("load", onLoad, true);
     clearTimeout(timer);
     style.remove();
+  };
+}
+
+// src/client/chat-width.js
+var WIDTH_PREF_KEY = "dsh.conversation.contentWidth";
+var CONTENT_MIN = 640;
+var CONTENT_EDGE_BUDGET = 176;
+var DEFAULT_WIDTH = 960;
+var COLUMN = "[data-conversation-content]";
+function readContentWidthPreference() {
+  try {
+    const raw = localStorage.getItem(WIDTH_PREF_KEY);
+    if (raw === null) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+function resolveContentWidth(columnWidth, preference) {
+  if (preference === null) return Math.max(0, Math.min(DEFAULT_WIDTH, columnWidth));
+  const max = Math.max(CONTENT_MIN, columnWidth - CONTENT_EDGE_BUDGET);
+  return Math.min(Math.max(preference, CONTENT_MIN), max);
+}
+function installContentWidth() {
+  const root = document.documentElement;
+  const grips = /* @__PURE__ */ new Map();
+  let frame = null;
+  let disposed = false;
+  const column = () => document.querySelector(COLUMN);
+  const place = (node, width) => {
+    const box = node.getBoundingClientRect();
+    const left = box.left + Math.max(0, (box.width - width) / 2);
+    for (const [side, grip] of grips) {
+      grip.style.top = `${box.top}px`;
+      grip.style.height = `${box.height}px`;
+      grip.style.left = `${side === "left" ? left - 8 : left + width}px`;
+    }
+  };
+  const publish2 = () => {
+    if (disposed) return;
+    const node = column();
+    if (node === null) return;
+    const width = resolveContentWidth(node.offsetWidth, readContentWidthPreference());
+    root.style.setProperty("--bt-chat-content-width", `${width}px`);
+    place(node, width);
+  };
+  const schedule = () => {
+    if (frame !== null || disposed) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      publish2();
+    });
+  };
+  const persist = (width) => {
+    try {
+      localStorage.setItem(WIDTH_PREF_KEY, `${Math.round(width)}`);
+    } catch {
+    }
+  };
+  const onPointerDown = (side, event) => {
+    if (event.button !== 0) return;
+    const node = column();
+    if (node === null) return;
+    const grip = event.currentTarget;
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    grip.toggleAttribute("data-dragging", true);
+    const origin = event.clientX;
+    const box = node.getBoundingClientRect();
+    const base = resolveContentWidth(node.offsetWidth, readContentWidthPreference());
+    let latest = base;
+    const move = (moveEvent) => {
+      const dx = moveEvent.clientX - origin;
+      const outward = side === "right" ? dx : -dx;
+      latest = resolveContentWidth(box.width, base + outward * 2);
+      root.style.setProperty("--bt-chat-content-width", `${latest}px`);
+      place(node, latest);
+    };
+    const finish = (commit) => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", up);
+      grip.removeEventListener("pointercancel", cancel);
+      grip.removeEventListener("lostpointercapture", cancel);
+      grip.removeAttribute("data-dragging");
+      if (commit) persist(latest);
+      publish2();
+    };
+    const up = () => finish(true);
+    const cancel = () => finish(false);
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+    grip.addEventListener("pointercancel", cancel);
+    grip.addEventListener("lostpointercapture", cancel);
+  };
+  for (const side of ["left", "right"]) {
+    const grip = document.createElement("div");
+    grip.className = "bt-wgrip";
+    grip.dataset.side = side;
+    grip.setAttribute("aria-hidden", "true");
+    grip.addEventListener("pointerdown", (event) => onPointerDown(side, event));
+    document.body.appendChild(grip);
+    grips.set(side, grip);
+  }
+  publish2();
+  const observer = new MutationObserver(schedule);
+  observer.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("storage", schedule);
+  const poll = setInterval(schedule, 1e3);
+  return () => {
+    disposed = true;
+    observer.disconnect();
+    window.removeEventListener("resize", schedule);
+    window.removeEventListener("storage", schedule);
+    clearInterval(poll);
+    if (frame !== null) cancelAnimationFrame(frame);
+    for (const grip of grips.values()) grip.remove();
+    grips.clear();
+    root.style.removeProperty("--bt-chat-content-width");
   };
 }
 
@@ -24268,7 +24396,7 @@ var import_react58 = require("react");
 var import_react_dom9 = require("react-dom");
 var PANEL_LINGER_MS = 300;
 var WIDTH_KEY = STORAGE.browserWidth;
-var DEFAULT_WIDTH = 520;
+var DEFAULT_WIDTH2 = 520;
 var DETAILS_WIDTH = 320;
 var DETAILS_MAX = 520;
 var MIN_WIDTH = 360;
@@ -24933,9 +25061,9 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
   const [resizing, setResizing] = (0, import_react58.useState)(false);
   const instant = dragging || resizing;
   const [reading, setReading] = (0, import_react58.useState)(false);
-  const panelWidth = fitWidth(width ?? (view === "browser" ? DEFAULT_WIDTH : DETAILS_WIDTH), widthRange(view, room2));
+  const panelWidth = fitWidth(width ?? (view === "browser" ? DEFAULT_WIDTH2 : DETAILS_WIDTH), widthRange(view, room2));
   (0, import_react58.useLayoutEffect)(() => {
-    if (view === "browser" && width === null) setWidth(DEFAULT_WIDTH);
+    if (view === "browser" && width === null) setWidth(DEFAULT_WIDTH2);
   }, [view, width]);
   (0, import_react58.useLayoutEffect)(() => {
     chatRoom.hold(instant);
@@ -27919,6 +28047,7 @@ function apply(ctx) {
     () => installFrameWatch(frame),
     () => installFrameSync(),
     () => installTheme(),
+    () => installContentWidth(),
     () => shadow("sidebar.workspaces", { priority: BOT_PRIORITY, inject: face }, TeamSidebar),
     () => shadow("sidebar.brand.mark", { priority: BOT_PRIORITY }, BrandMark),
     () => shadow("sidebar.brand.name", { priority: BOT_PRIORITY }, BrandName),
