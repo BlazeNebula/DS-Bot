@@ -3643,7 +3643,7 @@ html:not([data-windows-titlebar]) [class*="_footArea"],:not([class*="_collapsed"
 /* The drag edges chat-width.js puts back: the shell's own handles are hidden above,
    because a Bot surface pins the column and they had nothing to move. */
 .bt-wgrip{position:fixed;width:8px;z-index:44;cursor:col-resize;touch-action:none;background:none}
-.bt-wgrip::after{content:"";position:absolute;top:50%;left:3px;width:2px;height:44px;transform:translateY(-50%);border-radius:1px;background:var(--bt-line-2);opacity:0;transition:opacity .12s ease}
+.bt-wgrip::after{content:"";position:absolute;top:50%;left:3px;width:2px;height:44px;transform:translateY(-50%);border-radius:999px;background:var(--bt-line-2);opacity:0;transition:opacity .12s ease}
 .bt-wgrip:hover::after,.bt-wgrip[data-dragging]::after{opacity:1}
 
 .bt-voice-pane{flex-direction:column;align-items:center;justify-content:center;animation:bt-fade .2s ease-out}
@@ -4448,14 +4448,11 @@ function installContentWidth() {
     grips.set(side, grip);
   }
   publish2();
-  const observer = new MutationObserver(schedule);
-  observer.observe(document.body, { childList: true, subtree: true });
   window.addEventListener("resize", schedule);
   window.addEventListener("storage", schedule);
   const poll = setInterval(schedule, 1e3);
   return () => {
     disposed = true;
-    observer.disconnect();
     window.removeEventListener("resize", schedule);
     window.removeEventListener("storage", schedule);
     clearInterval(poll);
