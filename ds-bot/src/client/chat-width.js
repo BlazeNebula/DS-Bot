@@ -137,16 +137,15 @@ export function installContentWidth() {
   }
 
   publish()
-  // The conversation mounts, remounts and resizes under us; follow all three.
-  const observer = new MutationObserver(schedule)
-  observer.observe(document.body, { childList: true, subtree: true })
+  // The conversation mounts, remounts and resizes under us. A mutation observer would
+  // republish on every streamed token, so the mount is caught by the slow poll instead
+  // and real size changes by the resize listeners.
   window.addEventListener('resize', schedule)
   window.addEventListener('storage', schedule)
   const poll = setInterval(schedule, 1000)
 
   return () => {
     disposed = true
-    observer.disconnect()
     window.removeEventListener('resize', schedule)
     window.removeEventListener('storage', schedule)
     clearInterval(poll)
