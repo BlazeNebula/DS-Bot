@@ -899,7 +899,9 @@ export function AccountLauncher({ seat = true, settingsOpen, openSettings, openO
         type: 'button', className: 'bt-account bt-agent-switch',
         'aria-label': t('Switch to classic Agent mode'), title: t('Switch to classic Agent mode'),
         onClick: switchSurface,
-      }, h('span', { className: 'bt-you', 'aria-hidden': true }, h(SwitchIcon))) : null),
+      }, h('span', { className: 'bt-you bt-you-pill', 'aria-hidden': true },
+        h(SwitchIcon),
+        h('span', { className: 'bt-agent-switch-label' }, t('Classic Agent')))) : null),
     open && box ? createPortal(h('div', { ref: menuRef, className: 'bt-menu bt-menu-up bt-account-menu', role: 'menu', 'aria-label': t('Account'), style: box },
       confirm !== null ? h('div', { className: 'bt-confirm', role: 'alertdialog', 'aria-label': accountT('signOut') },
         h('p', { className: 'bt-confirm-text' }, accountT(confirm === 'running' ? 'signOutRunningDescription' : confirm === 'unknown' ? 'signOutUnknownDescription' : 'signOutDescription')),
@@ -1103,11 +1105,15 @@ export const SIDEBAR_CSS = `
 .bt-confirm-go{height:28px;padding:0 14px;border:0;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .12s ease}
 .bt-confirm-go:hover:not(:disabled){opacity:.9}
 .bt-confirm-go:disabled{opacity:.6;cursor:default}
-/* The classic Agent switch rides beside the settings gear: two 36px chips in one row,
-   so the gear keeps the shell's launcher seat and the switch stays visible. */
-.bt-gear-row{display:inline-flex;align-items:center;gap:2px}
-.bt-agent-switch{color:var(--bt-ink-2)}
+/* The classic Agent switch rides beside the settings gear: the gear keeps the shell's
+   launcher seat and the switch carries its own name, so leaving Bot mode is one labelled
+   click. The face grows with the label; in a narrow rail the label ellipsises instead of
+   pushing the footer out of shape. */
+.bt-gear-row{display:inline-flex;align-items:center;gap:2px;min-width:0}
+.bt-agent-switch{color:var(--bt-ink-2);width:auto;min-width:0;max-width:100%}
 .bt-agent-switch:hover{color:var(--bt-ink)}
+.bt-you-pill{width:auto;min-width:0;max-width:100%;padding:0 12px;gap:6px;border-radius:999px}
+.bt-agent-switch-label{min-width:0;font-size:.75rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-side-top .bt-brand{cursor:default;padding-left:6px}
 .bt-side-top .bt-brand:hover{background:none}
 .bt-brand .bt-mark{flex:none}

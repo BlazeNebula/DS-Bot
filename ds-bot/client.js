@@ -230,6 +230,7 @@ var ZH = {
   "This DSH cannot load connectors": "这个 DSH 不能加载连接器",
   "No such connector": "没有这个连接器",
   "Classic Agent mode": "经典 Agent 模式",
+  "Classic Agent": "经典 Agent",
   "Switch to classic Agent mode": "切换经典 Agent 模式",
   "Switch": "切换",
   "{model} is not available anymore. Pick another model for me.": "{model} 已经不可用了。给我换一个模型吧。",
@@ -15717,7 +15718,12 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings, openOnboardi
         "aria-label": t("Switch to classic Agent mode"),
         title: t("Switch to classic Agent mode"),
         onClick: switchSurface
-      }, (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(SwitchIcon))) : null
+      }, (0, import_react33.createElement)(
+        "span",
+        { className: "bt-you bt-you-pill", "aria-hidden": true },
+        (0, import_react33.createElement)(SwitchIcon),
+        (0, import_react33.createElement)("span", { className: "bt-agent-switch-label" }, t("Classic Agent"))
+      )) : null
     ),
     open && box ? (0, import_react_dom5.createPortal)((0, import_react33.createElement)(
       "div",
@@ -15908,11 +15914,15 @@ var SIDEBAR_CSS = `
 .bt-confirm-go{height:28px;padding:0 14px;border:0;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .12s ease}
 .bt-confirm-go:hover:not(:disabled){opacity:.9}
 .bt-confirm-go:disabled{opacity:.6;cursor:default}
-/* The classic Agent switch rides beside the settings gear: two 36px chips in one row,
-   so the gear keeps the shell's launcher seat and the switch stays visible. */
-.bt-gear-row{display:inline-flex;align-items:center;gap:2px}
-.bt-agent-switch{color:var(--bt-ink-2)}
+/* The classic Agent switch rides beside the settings gear: the gear keeps the shell's
+   launcher seat and the switch carries its own name, so leaving Bot mode is one labelled
+   click. The face grows with the label; in a narrow rail the label ellipsises instead of
+   pushing the footer out of shape. */
+.bt-gear-row{display:inline-flex;align-items:center;gap:2px;min-width:0}
+.bt-agent-switch{color:var(--bt-ink-2);width:auto;min-width:0;max-width:100%}
 .bt-agent-switch:hover{color:var(--bt-ink)}
+.bt-you-pill{width:auto;min-width:0;max-width:100%;padding:0 12px;gap:6px;border-radius:999px}
+.bt-agent-switch-label{min-width:0;font-size:.75rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-side-top .bt-brand{cursor:default;padding-left:6px}
 .bt-side-top .bt-brand:hover{background:none}
 .bt-brand .bt-mark{flex:none}
