@@ -4386,7 +4386,7 @@ function installContentWidth() {
       const strip = grip.offsetWidth || 24;
       grip.style.top = `${box.top}px`;
       grip.style.height = `${box.height}px`;
-      grip.style.left = side === "left" ? `${left - strip / 2}px` : `${left + width - strip / 2}px`;
+      grip.style.left = side === "left" ? `${left - strip}px` : `${left + width}px`;
     }
   };
   const publish2 = () => {

@@ -58,13 +58,13 @@ export function installContentWidth() {
   const place = (node, width) => {
     const box = node.getBoundingClientRect()
     const left = box.left + Math.max(0, (box.width - width) / 2)
-    // The strip is sized in CSS and straddles the column edge, so the rule sits dead
-    // centre of the area that actually catches the pointer.
+    // The strip sits wholly in the gutter and the rule is centred in it, so the rule
+    // stands half a strip clear of the text instead of merging with its edge.
     for (const [side, grip] of grips) {
       const strip = grip.offsetWidth || 24
       grip.style.top = `${box.top}px`
       grip.style.height = `${box.height}px`
-      grip.style.left = side === 'left' ? `${left - strip / 2}px` : `${left + width - strip / 2}px`
+      grip.style.left = side === 'left' ? `${left - strip}px` : `${left + width}px`
     }
   }
 
