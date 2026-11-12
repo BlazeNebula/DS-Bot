@@ -15898,8 +15898,10 @@ function BotReturn({ wide, useSurface, useRoster, actions }) {
 }
 var RETURN_CSS = `
 .bt-return{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;min-height:36px;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;line-height:20px;text-align:left;cursor:pointer;transition:background-color .12s ease}
-[class*="_footerActions"]{width:100%;min-width:0}
-[class*="_footerActions"]>*{width:100%;min-width:0}
+/* Scoped to the row that holds this button: the shell's name for the area is shared by
+   the question card's own action row, which must keep its layout. */
+[class*="_footerActions"]:has(.bt-return){width:100%;min-width:0}
+[class*="_footerActions"]:has(.bt-return)>*{width:100%;min-width:0}
 [class*="_collapsed"] .bt-return{justify-content:center;padding:0}
 .bt-return:hover{background:rgba(127,127,127,.14)}
 .bt-return:active{transform:scale(.96)}
