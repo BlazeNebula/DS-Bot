@@ -28086,13 +28086,43 @@ function apply(ctx) {
     }
   };
   const rightTab = installRightTab(ctx, { ui: ui2, roster, actions, activity, work, computer, browserTabs, browserPages, browserHolds, t });
+  const rightColumn = () => {
+    try {
+      return ctx.get("sidebarRight") ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const columnShown = () => {
+    try {
+      return rightColumn()?.isExpanded?.() === true;
+    } catch {
+      return false;
+    }
+  };
+  rightTab.close = () => {
+    try {
+      if (rightColumn()?.isExpanded?.() === true) rightColumn().toggleExpanded();
+    } catch (error) {
+      console.error("[ds-bot] folding the right column failed:", error);
+    }
+  };
+  const baseToggleDetails = actions.toggleDetails;
+  actions.toggleDetails = (id, force) => {
+    const state = ui2.getSnapshot();
+    const folding = force !== true && state.details === id && (state.view ?? "details") === "details";
+    baseToggleDetails(id, force);
+    if (folding) rightTab.close?.();
+  };
   ctx.effect(() => {
     let last = ui2.getSnapshot().details;
     return ui2.subscribe(() => {
       const next = ui2.getSnapshot().details;
       if (next === last) return;
       last = next;
-      if (next !== null) rightTab.open?.();
+      if (next === null) return;
+      rightTab.open?.();
+      if (!columnShown()) rightColumn()?.toggleExpanded?.();
     });
   }, "ds-bot: the panel opens in the right column");
   ctx.effect(() => {

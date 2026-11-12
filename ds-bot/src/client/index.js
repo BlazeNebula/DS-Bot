@@ -912,13 +912,27 @@ export function apply(ctx) {
   // Our panel becomes a page type of the shell's right column, so it can sit beside
   // the files, browser and terminal tabs instead of folding them away.
   const rightTab = installRightTab(ctx, { ui, roster, actions, activity, work, computer, browserTabs, browserPages, browserHolds, t })
+  // The column is what the pill now opens and closes, so both halves of its toggle
+  // reach it: opening brings the tab up and unfolds the column, closing folds it.
+  const rightColumn = () => { try { return ctx.get('sidebarRight') ?? null } catch { return null } }
+  const columnShown = () => { try { return rightColumn()?.isExpanded?.() === true } catch { return false } }
+  rightTab.close = () => { try { if (rightColumn()?.isExpanded?.() === true) rightColumn().toggleExpanded() } catch (error) { console.error('[ds-bot] folding the right column failed:', error) } }
+  const baseToggleDetails = actions.toggleDetails
+  actions.toggleDetails = (id, force) => {
+    const state = ui.getSnapshot()
+    const folding = force !== true && state.details === id && (state.view ?? 'details') === 'details'
+    baseToggleDetails(id, force)
+    if (folding) rightTab.close?.()
+  }
   ctx.effect(() => {
     let last = ui.getSnapshot().details
     return ui.subscribe(() => {
       const next = ui.getSnapshot().details
       if (next === last) return
       last = next
-      if (next !== null) rightTab.open?.()
+      if (next === null) return
+      rightTab.open?.()
+      if (!columnShown()) rightColumn()?.toggleExpanded?.()
     })
   }, 'ds-bot: the panel opens in the right column')
 
