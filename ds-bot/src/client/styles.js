@@ -660,15 +660,18 @@ html:not([data-windows-titlebar]) [class*="_footArea"],:not([class*="_collapsed"
 [class*="_footArea"] button[aria-label="Settings"]{width:auto!important;padding:0!important;background:none!important;border-radius:50%!important;height:auto!important}
 [class*="_widthHandle"]{display:none!important}
 /* The drag edges chat-width.js puts back: the shell's own handles are hidden above,
-   because a Bot surface pins the column and they had nothing to move. Sized, spaced and
-   lit like the shell's: a full-height 10px catching strip a 24px gutter out from the
-   column, and a 2px rule faded to a 72px window around the pointer. */
-.bt-wgrip{position:fixed;width:10px;z-index:6;cursor:col-resize;touch-action:none;background:none}
-.bt-wgrip::after{content:"";position:absolute;top:0;bottom:0;width:2px;border-radius:999px;pointer-events:none;opacity:0;background:linear-gradient(to bottom,transparent calc(var(--bt-wgrip-y,50%) - 36px),var(--bt-line-2) calc(var(--bt-wgrip-y,50%) - 12px),var(--bt-line-2) calc(var(--bt-wgrip-y,50%) + 12px),transparent calc(var(--bt-wgrip-y,50%) + 36px))}
-.bt-wgrip[data-side=left]::after{right:4px}
-.bt-wgrip[data-side=right]::after{left:4px}
+   because a Bot surface pins the column and they had nothing to move. A 24px catching
+   strip butts up against the column and runs the full transcript height; hovering shows
+   a faint full-height track, and the rule itself lights up as a 200px window fading out
+   from where the pointer is, so it is obvious when the strip has been caught. */
+.bt-wgrip{position:fixed;width:24px;z-index:20;cursor:col-resize;touch-action:none;background:none}
+.bt-wgrip::before{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--bt-line-2);opacity:0;pointer-events:none}
+.bt-wgrip::after{content:"";position:absolute;top:0;bottom:0;width:2px;border-radius:999px;pointer-events:none;opacity:0;background:linear-gradient(to bottom,transparent calc(var(--bt-wgrip-y,50%) - 100px),var(--bt-ink-2) calc(var(--bt-wgrip-y,50%) - 60px),var(--bt-ink-2) calc(var(--bt-wgrip-y,50%) + 60px),transparent calc(var(--bt-wgrip-y,50%) + 100px))}
+.bt-wgrip[data-side=left]::before,.bt-wgrip[data-side=left]::after{right:0}
+.bt-wgrip[data-side=right]::before,.bt-wgrip[data-side=right]::after{left:0}
+.bt-wgrip:hover::before,.bt-wgrip[data-dragging]::before{opacity:.45}
 .bt-wgrip:hover::after,.bt-wgrip[data-dragging]::after{opacity:1}
-.bt-wgrip[data-dragging]{z-index:8}
+.bt-wgrip[data-dragging]{z-index:21}
 
 .bt-voice-pane{flex-direction:column;align-items:center;justify-content:center;animation:bt-fade .2s ease-out}
 .bt-voice-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;max-width:560px;text-align:center}

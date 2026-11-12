@@ -58,12 +58,12 @@ export function installContentWidth() {
   const place = (node, width) => {
     const box = node.getBoundingClientRect()
     const left = box.left + Math.max(0, (box.width - width) / 2)
-    // The shell stands its handles a 24px gutter out from the column and lets them run
-    // the full height of the transcript, so a drag can be caught anywhere along it.
+    // The catching strip is 24px wide and butts up against the column, so the pointer
+    // only has to touch the gutter next to the text instead of hunting for a thin seam.
     for (const [side, grip] of grips) {
       grip.style.top = `${box.top}px`
       grip.style.height = `${box.height}px`
-      grip.style.left = side === 'left' ? `${left - 24 - 10}px` : `${left + width + 24}px`
+      grip.style.left = side === 'left' ? `${left - 24}px` : `${left + width}px`
     }
   }
 
