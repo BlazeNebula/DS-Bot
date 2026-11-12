@@ -58,10 +58,12 @@ export function installContentWidth() {
   const place = (node, width) => {
     const box = node.getBoundingClientRect()
     const left = box.left + Math.max(0, (box.width - width) / 2)
+    // The shell stands its handles a 24px gutter out from the column and lets them run
+    // the full height of the transcript, so a drag can be caught anywhere along it.
     for (const [side, grip] of grips) {
       grip.style.top = `${box.top}px`
       grip.style.height = `${box.height}px`
-      grip.style.left = `${side === 'left' ? left - 8 : left + width}px`
+      grip.style.left = side === 'left' ? `${left - 24 - 10}px` : `${left + width + 24}px`
     }
   }
 
@@ -126,11 +128,21 @@ export function installContentWidth() {
     grip.addEventListener('lostpointercapture', cancel)
   }
 
+  // The visible rule is a 72px window centred on the pointer, the way the shell's own
+  // handle fades in and out along the transcript instead of showing a fixed stub.
+  const track = (event) => {
+    const grip = event.currentTarget
+    const box = grip.getBoundingClientRect()
+    grip.style.setProperty('--bt-wgrip-y', `${Math.round(event.clientY - box.top)}px`)
+  }
+
   for (const side of ['left', 'right']) {
     const grip = document.createElement('div')
     grip.className = 'bt-wgrip'
     grip.dataset.side = side
     grip.setAttribute('aria-hidden', 'true')
+    grip.addEventListener('pointerenter', track)
+    grip.addEventListener('pointermove', track)
     grip.addEventListener('pointerdown', (event) => onPointerDown(side, event))
     document.body.appendChild(grip)
     grips.set(side, grip)
