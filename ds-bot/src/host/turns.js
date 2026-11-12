@@ -84,6 +84,26 @@ export function attachReference(queued, source, text) {
   post.references = [...(post.references ?? []), { labels, text }]
 }
 
+// A batch of annotations arrives as plugin context rather than as the words the user
+// typed, so its quotes and notes are written out as the user's own line: the Bots answer
+// the words, not the JSON that carried them.
+export function annotationPost(text) {
+  let block
+  try { block = JSON.parse(text) } catch { return '' }
+  const items = Array.isArray(block?.annotations) ? block.annotations : []
+  const one = value => String(value ?? '').replace(/\s+/g, ' ').trim()
+  const clip = (value, max) => (value.length > max ? `${value.slice(0, max)}…` : value)
+  const lines = items.map((item, index) => {
+    const quote = clip(one(item?.quote), 160)
+    const note = clip(one(item?.note), 240)
+    if (quote === '' && note === '') return ''
+    const head = quote === '' ? `批注 ${index + 1}` : `批注 ${index + 1}｜原文：${quote}`
+    return note === '' ? head : `${head}\n批注内容：${note}`
+  }).filter(line => line !== '')
+  if (lines.length === 0) return ''
+  return `【${lines.length} 条批注】\n${lines.join('\n')}`
+}
+
 // A tool call some models write into their text instead of making it (the XML-like
 // form of their own chat template).
 const WRITTEN_CALL = /<tool_call>\s*<function=|<function=[\w.-]+>\s*<parameter=/
@@ -837,6 +857,11 @@ export function install(rt) {
               claimTrigger(id, entry, info)
             } else if (rt.workOf?.(entry.info) !== run.parent) entry.later = [...(entry.later ?? []), { info, text: textOf(event.data.content) }]
           }
+        } else if (source?.kind === 'annotation' && rt.roomOf(id)) {
+          // Annotations are the user's words in another carrier: post them as a line so
+          // the group's Bots answer them like any other message.
+          const line = annotationPost(textOf(event.data.content))
+          if (line !== '') queueRoomMessage(rt.roomOf(id).id, { text: line })
         } else if (source?.kind === 'user' || source?.kind === REPLY_KIND) {
           if (rt.roomOf(id) && source.kind === 'user') {
             const content = Array.isArray(event.data.content) ? event.data.content : []
