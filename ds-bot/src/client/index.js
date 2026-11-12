@@ -26,6 +26,7 @@ import { installHeaderNavigation } from './header-navigation.js'
 import { AssistantCell, TriggerCell, TurnProcessCell, Nothing, CellEmpty, TurnTailCell, ToolCell } from './cells.js'
 import { FailureCell, TURN_ERROR_CSS } from './turn-error.js'
 import { Overlays } from './overlays.js'
+import { installRightTab } from './right-tab.js'
 import { createBotBrowsers, serveBrowserReads } from './bot-browsers.js'
 import { BROWSER_CSS } from './browser-pane.js'
 import { SECRET_CSS, SecretDock } from './secret-card.js'
@@ -819,7 +820,7 @@ export function apply(ctx) {
       else if (kind === 'letgo') void actions.computerAllowForeground(botId)
     })
   }
-  const face = () => ({ actions, hooks: { roster, ui, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref } })
+  const face = () => ({ actions, panelInTab: rightTab.available, hooks: { roster, ui, activity, work, memoryNews, registry, turnClock, live, computer, cards, heldCards, browserPages, browserTabs, browserHolds, surface, update, frame, sidebarPref } })
   // The queue dock's per-session verbs, supplied the way the shell's own dock
   // injects them (the session facade and the conversation service).
   const queueFace = (sessionId) => ({
@@ -908,6 +909,19 @@ export function apply(ctx) {
     }
   }
 
+  // Our panel becomes a page type of the shell's right column, so it can sit beside
+  // the files, browser and terminal tabs instead of folding them away.
+  const rightTab = installRightTab(ctx, { ui, roster, actions, activity, work, computer, browserTabs, browserPages, browserHolds, t })
+  ctx.effect(() => {
+    let last = ui.getSnapshot().details
+    return ui.subscribe(() => {
+      const next = ui.getSnapshot().details
+      if (next === last) return
+      last = next
+      if (next !== null) rightTab.open?.()
+    })
+  }, 'ds-bot: the panel opens in the right column')
+
   // The drawer and DSH's right column never share the window: whichever the
   // user asked for last wins. The column's state is read off the frame's
   // attributes through a MutationObserver. `mounted` moves before the DOM of a
@@ -918,6 +932,9 @@ export function apply(ctx) {
   ctx.effect(() => {
     const sidebar = ctx.get('sidebarRight')
     if (!sidebar) return undefined
+    // With the panel living in the column there is no second panel to trade space
+    // with: the shell's own tabs and ours share the column.
+    if (rightTab.available) return undefined
     let open = rightColumnOpen(document)
     // Long enough for a fullscreen panel's slide, which reports only once it ends.
     const switchWindow = createSwitchWindow(done => setTimeout(done, 400))

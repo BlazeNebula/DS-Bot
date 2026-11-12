@@ -198,6 +198,8 @@ const ZH = {
   'Back to classic Agent': '回到经典 Agent',
   'Set up DS Bot': '设置 DS Bot',
   'Switch to classic Agent mode': '切换经典 Agent 模式',
+  'Bot panel': 'Bot 面板',
+  'Nothing is open': '当前没有打开的内容',
   'Switch': '切换',
   '{model} is not available anymore. Pick another model for me.': '{model} 已经不可用了。给我换一个模型吧。',
   "Hi, I'm {name}. I don't have a model yet. How do you want to set one up?": '你好，我是 {name}。我还没有可用的模型。你想怎么配置？',
