@@ -25583,9 +25583,10 @@ function installRightTab(ctx, deps) {
   const Panel = (props) => {
     const ui2 = useUi((value) => value);
     const roster = useRoster((value) => value);
-    if (ui2.details === null) return (0, import_react60.createElement)("div", { className: "bt-tab-empty" }, deps.t("Nothing is open"));
+    const subject = ui2.details ?? (typeof props.sessionId === "string" ? props.sessionId : null);
+    if (subject === null) return (0, import_react60.createElement)("div", { className: "bt-tab-empty" }, deps.t("Nothing is open"));
     return (0, import_react60.createElement)(BotPanel, {
-      pane: { id: ui2.details, view: ui2.view ?? "details", renaming: ui2.renaming, tab: ui2.tab, side: ui2.side },
+      pane: { id: subject, view: ui2.view ?? "details", renaming: ui2.renaming, tab: ui2.tab, side: ui2.side },
       leaving: false,
       room: 0,
       overlay: false,
@@ -28108,6 +28109,7 @@ function apply(ctx) {
       }
     };
     const observer = new MutationObserver(() => {
+      if (rightTab.available) return;
       const next = rightColumnOpen(document);
       const opening = next && !open;
       open = next;
@@ -28123,6 +28125,7 @@ function apply(ctx) {
     const offMounted = sidebar.mounted.subscribe(() => switchWindow.moved());
     let drawer = ui2.getSnapshot().details !== null;
     const offUi = ui2.subscribe(() => {
+      if (rightTab.available) return;
       const next = ui2.getSnapshot().details !== null;
       if (next && !drawer && drawerOpened(rightColumnOpen(document)) === "collapse-column") collapseColumn();
       drawer = next;

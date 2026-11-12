@@ -946,6 +946,8 @@ export function apply(ctx) {
       }
     }
     const observer = new MutationObserver(() => {
+      // Once the panel lives in the column there is nothing to trade away.
+      if (rightTab.available) return
       const next = rightColumnOpen(document)
       const opening = next && !open
       open = next
@@ -959,6 +961,7 @@ export function apply(ctx) {
     const offMounted = sidebar.mounted.subscribe(() => switchWindow.moved())
     let drawer = ui.getSnapshot().details !== null
     const offUi = ui.subscribe(() => {
+      if (rightTab.available) return
       const next = ui.getSnapshot().details !== null
       if (next && !drawer && drawerOpened(rightColumnOpen(document)) === 'collapse-column') collapseColumn()
       drawer = next

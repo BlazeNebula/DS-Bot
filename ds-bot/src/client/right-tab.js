@@ -59,9 +59,12 @@ export function installRightTab(ctx, deps) {
   const Panel = (props) => {
     const ui = useUi(value => value)
     const roster = useRoster(value => value)
-    if (ui.details === null) return h('div', { className: 'bt-tab-empty' }, deps.t('Nothing is open'))
+    // The tab outlives a details toggle: with nothing selected it still shows the
+    // conversation's own subject, the way the drawer did before it became a tab.
+    const subject = ui.details ?? (typeof props.sessionId === 'string' ? props.sessionId : null)
+    if (subject === null) return h('div', { className: 'bt-tab-empty' }, deps.t('Nothing is open'))
     return h(BotPanel, {
-      pane: { id: ui.details, view: ui.view ?? 'details', renaming: ui.renaming, tab: ui.tab, side: ui.side },
+      pane: { id: subject, view: ui.view ?? 'details', renaming: ui.renaming, tab: ui.tab, side: ui.side },
       leaving: false, room: 0, overlay: false, embedded: true,
       roster, actions: deps.actions,
       useSessions: props.useSessions, useSessionStatus: props.useSessionStatus,
