@@ -231,6 +231,8 @@ var ZH = {
   "No such connector": "没有这个连接器",
   "Classic Agent mode": "经典 Agent 模式",
   "Classic Agent": "经典 Agent",
+  "Back to classic Agent": "回到经典 Agent",
+  "Set up DS Bot": "设置 DS Bot",
   "Switch to classic Agent mode": "切换经典 Agent 模式",
   "Switch": "切换",
   "{model} is not available anymore. Pick another model for me.": "{model} 已经不可用了。给我换一个模型吧。",
@@ -15707,11 +15709,6 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings, openOnboardi
     (0, import_react33.createElement)(
       "span",
       { className: "bt-gear-row" },
-      (0, import_react33.createElement)(
-        "button",
-        { ref: button, type: "button", className: "bt-account", "aria-label": t("Account"), "aria-haspopup": "menu", "aria-expanded": open, onClick: toggle },
-        (0, import_react33.createElement)("span", { className: "bt-you", "aria-hidden": true }, (0, import_react33.createElement)(GearIcon))
-      ),
       switchSurface ? (0, import_react33.createElement)("button", {
         type: "button",
         className: "bt-account bt-agent-switch",
@@ -15722,8 +15719,18 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings, openOnboardi
         "span",
         { className: "bt-you bt-you-pill", "aria-hidden": true },
         (0, import_react33.createElement)(SwitchIcon),
-        (0, import_react33.createElement)("span", { className: "bt-agent-switch-label" }, t("Classic Agent"))
-      )) : null
+        (0, import_react33.createElement)("span", { className: "bt-agent-switch-label" }, t("Back to classic Agent"))
+      )) : null,
+      (0, import_react33.createElement)(
+        "button",
+        { ref: button, type: "button", className: "bt-account", "aria-label": t("Account"), "aria-haspopup": "menu", "aria-expanded": open, onClick: toggle },
+        (0, import_react33.createElement)(
+          "span",
+          { className: "bt-you bt-you-pill", "aria-hidden": true },
+          (0, import_react33.createElement)(GearIcon),
+          (0, import_react33.createElement)("span", { className: "bt-agent-switch-label" }, t("Set up DS Bot"))
+        )
+      )
     ),
     open && box ? (0, import_react_dom5.createPortal)((0, import_react33.createElement)(
       "div",
@@ -15890,14 +15897,17 @@ function BotReturn({ wide, useSurface, useRoster, actions }) {
   );
 }
 var RETURN_CSS = `
-.bt-return{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;font-size:14px;line-height:20px;cursor:pointer;transition:background-color .12s ease}
+.bt-return{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;min-height:36px;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;line-height:20px;text-align:left;cursor:pointer;transition:background-color .12s ease}
+[class*="_footerActions"]{width:100%;min-width:0}
+[class*="_footerActions"]>*{width:100%;min-width:0}
+[class*="_collapsed"] .bt-return{justify-content:center;padding:0}
 .bt-return:hover{background:rgba(127,127,127,.14)}
 .bt-return:active{transform:scale(.96)}
 .bt-return .bt-mark{display:inline-flex;flex:none;line-height:0}
 .bt-return .bt-mark svg{width:100%;height:100%;overflow:visible}
 /* Shell styles carry --bt-ink-deepseek and Agent mode withdraws them; pin it here. */
 .bt-return .bt-mark{--bt-ink-deepseek:#4D6BFE}
-.bt-return-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-return-name{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `;
 function BrandMark({ size = 24 }) {
   return (0, import_react33.createElement)("span", { className: "bt-brand-whale" }, (0, import_react33.createElement)(BotMark, { look: MAIN_LOOK, size }));
@@ -15914,15 +15924,17 @@ var SIDEBAR_CSS = `
 .bt-confirm-go{height:28px;padding:0 14px;border:0;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .12s ease}
 .bt-confirm-go:hover:not(:disabled){opacity:.9}
 .bt-confirm-go:disabled{opacity:.6;cursor:default}
-/* The classic Agent switch rides beside the settings gear: the gear keeps the shell's
-   launcher seat and the switch carries its own name, so leaving Bot mode is one labelled
-   click. The face grows with the label; in a narrow rail the label ellipsises instead of
-   pushing the footer out of shape. */
-.bt-gear-row{display:inline-flex;align-items:center;gap:2px;min-width:0}
-.bt-agent-switch{color:var(--bt-ink-2);width:auto;min-width:0;max-width:100%}
-.bt-agent-switch:hover{color:var(--bt-ink)}
-.bt-you-pill{width:auto;min-width:0;max-width:100%;padding:0 12px;gap:6px;border-radius:999px}
-.bt-agent-switch-label{min-width:0;font-size:.75rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The footer is two stacked rows, the way the shell's own account row sits at the
+   bottom of the sidebar: settings at the bottom, the way back to the classic Agent
+   above it. Each row fills the footer width and carries its own name, so neither is a
+   guess at an icon. In a narrow rail the labels ellipsise instead of stretching the
+   footer. */
+.bt-gear-row{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+.bt-gear-row>.bt-account{width:100%;height:36px;justify-content:flex-start;gap:8px;padding:0 10px;border-radius:10px;color:var(--bt-ink-2)}
+.bt-gear-row>.bt-account:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-gear-row>.bt-account:hover .bt-you{background:none}
+.bt-you-pill{width:auto;height:auto;min-width:0;padding:0;gap:8px;border-radius:0;background:none;box-shadow:none}
+.bt-agent-switch-label{min-width:0;flex:1 1 auto;font-size:13px;line-height:20px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-side-top .bt-brand{cursor:default;padding-left:6px}
 .bt-side-top .bt-brand:hover{background:none}
 .bt-brand .bt-mark{flex:none}
@@ -15930,10 +15942,14 @@ var SIDEBAR_CSS = `
 .bt-rail .bt-row{position:relative}
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
-[class*="_footArea"]:has(.bt-foot-account){grid-template-columns:auto minmax(0,1fr) auto;column-gap:6px}
-[class*="_footArea"]>[class*="_footerActions"]>div>.bt-foot-account{grid-column:1;order:1;display:inline-flex}
-[class*="_footArea"]:has(.bt-foot-account)>[class*="_settingsArea"]{grid-column:3}
-[class*="_footArea"]:has(.bt-foot-account)>[class*="_settingsArea"] button[class*="_trigger"] [class*="_label"]{display:none!important}
+/* The shell's footer is a column of two boxes; both hand their width down so the rows
+   above can fill it instead of shrinking to their content. */
+[class*="_footArea"]:has(.bt-gear-row){display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+[class*="_settingsArea"]:has(.bt-gear-row){width:100%;min-width:0}
+[class*="_settingsArea"]:has(.bt-gear-row)>*{width:100%;min-width:0}
+.bt-foot-account{display:flex;flex-direction:column;width:100%;min-width:0}
+[class*="_footerActions"]:has(.bt-foot-account){width:100%;min-width:0}
+[class*="_footerActions"]:has(.bt-foot-account)>*{width:100%;min-width:0}
 
 /* The update cloud springs in when a newer DS Bot shows up; its arrow drops in a
    loop while the install runs. */
