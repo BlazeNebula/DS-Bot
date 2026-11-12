@@ -1469,14 +1469,31 @@ export function install(rt) {
         yield* next()
         return
       }
-      // Plugins append context as user-role messages (time, attachments), so only a
-      // message from the user, a scheduled task, or a Bot's post after the last model or
-      // tool step starts a relay.
+      // Plugins append context as user-role messages (time, memory), so only a message
+      // from the user, a scheduled task, a Bot's post, or a batch of annotations after
+      // the last model or tool step starts a relay.
       const opens = message => message.role === 'user'
-        && (message.source?.kind === 'user' || message.source?.kind === 'schedule' || (message.source?.kind === SOURCE_KIND && (message.source.role === 'post' || message.source.role === 'kickoff' || message.source.role === 'goal')))
+        && (message.source?.kind === 'user' || message.source?.kind === 'schedule' || message.source?.kind === 'annotation' || (message.source?.kind === SOURCE_KIND && (message.source.role === 'post' || message.source.role === 'kickoff' || message.source.role === 'goal')))
+      // What a Bot can actually read: text, pictures or files carried as parts, or the
+      // annotations themselves. A message with neither is empty whatever asked for it.
+      const carries = (message) => {
+        if (message.source?.kind === 'annotation') return true
+        const parts = Array.isArray(message.content) ? message.content : []
+        return parts.some(part => part?.type !== 'text' || String(part?.text ?? '').trim() !== '')
+      }
       const latest = [...options.messages].reverse()
         .find(message => message.role === 'assistant' || message.role === 'tool' || opens(message))
       if (latest?.role !== 'user') {
+        yield { type: 'finish', reason: { kind: 'stop' } }
+        return
+      }
+      // The turn was started by a message that carries nothing: say so where the user
+      // wrote it, instead of ending in silence that reads like a lost message.
+      if (!carries(latest)) {
+        const text = '这条消息是空的：没有正文，也没有附件或批注，所以没有转发给群里的 Bot。'
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
         yield { type: 'finish', reason: { kind: 'stop' } }
         return
       }
