@@ -8734,7 +8734,7 @@ var viewT = (key, params) => key === "Send" ? t("Send to Bot") : t(key, params);
 var VIEW_UI = { t: viewT, Markdown: import_dsh_client_ui_primitives.MarkdownText };
 var Card = (props) => (0, import_react16.createElement)(ViewUi.Provider, { value: VIEW_UI }, (0, import_react16.createElement)(WidgetCard, props));
 var ViewCard = Card;
-var withUi = (Component2) => (props) => (0, import_react16.createElement)(ViewUi.Provider, { value: VIEW_UI }, (0, import_react16.createElement)(Component2, props));
+var withUi = (Component3) => (props) => (0, import_react16.createElement)(ViewUi.Provider, { value: VIEW_UI }, (0, import_react16.createElement)(Component3, props));
 var WidgetView2 = withUi(WidgetView);
 var ViewMenuList2 = withUi(ViewMenuList);
 function PendingView({ sessionId, view, actions, inline }) {
@@ -25356,7 +25356,10 @@ function BotPanel({ pane, leaving, room: room2, overlay, roster, actions, useSes
 var BROWSER_CSS = `
 .bt-panel{--bt-panel-view-fade:${SPRING_SHAPE.duration}ms}
 /* The same panel living in the shell's right column: the column owns size and edge. */
-.bt-panel.is-embedded{position:relative;inset:auto;width:100%;height:100%;border-left:0;z-index:auto;background:transparent;animation:none;transition:none;padding-bottom:0}
+.bt-panel.is-embedded{position:relative;inset:auto;width:100%;height:100%;min-height:0;flex:1 1 auto;border-left:0;z-index:auto;background:var(--bt-main);animation:none;transition:none;padding-bottom:0}
+.bt-tab-empty{padding:18px;font-size:13px;color:var(--bt-ink-2)}
+.bt-tab-error{padding:18px;font-size:12px;color:var(--bt-ink);overflow:auto}
+.bt-tab-error pre{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,monospace;font-size:11px;line-height:16px;margin:8px 0 0}
 .bt-ptabs{position:relative;display:flex;align-items:center;height:44px;flex:none;border-bottom:.5px solid var(--bt-line);padding:0 6px;gap:0;animation:bt-strip-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
 @keyframes bt-strip-in{from{height:0;opacity:0}}
 .bt-ptabs-in{position:relative;display:flex;align-items:center;gap:2px;flex:1;min-width:0;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:4px 2px;scroll-padding-left:48px;mask-image:linear-gradient(to right,#000,#000 calc(100% - 10px),transparent)}
@@ -25546,6 +25549,27 @@ var import_react60 = require("react");
 var BOT_TAB_ID = "@ds-bot/panel";
 var BOT_TAB_KIND = "botpanel";
 var hookFor = (source) => (selector) => (0, import_react60.useSyncExternalStore)(source.subscribe, () => selector(source.getSnapshot()));
+var TabBoundary = class extends import_react60.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidCatch(error) {
+    console.error("[ds-bot] the right-column panel failed:", error);
+  }
+  render() {
+    if (this.state.error === null) return this.props.children;
+    return (0, import_react60.createElement)(
+      "div",
+      { className: "bt-tab-error", role: "alert" },
+      (0, import_react60.createElement)("strong", null, "Bot 面板渲染失败"),
+      (0, import_react60.createElement)("pre", null, String(this.state.error?.stack ?? this.state.error))
+    );
+  }
+};
 function installRightTab(ctx, deps) {
   const handle = { available: false, open: null };
   const useUi = hookFor(deps.ui);
@@ -25556,7 +25580,7 @@ function installRightTab(ctx, deps) {
   const useBrowserPages = hookFor(deps.browserPages);
   const useBrowserHolds = deps.browserHolds ? hookFor(deps.browserHolds) : void 0;
   const useComputer = deps.computer ? hookFor(deps.computer) : void 0;
-  const Body = (props) => {
+  const Panel = (props) => {
     const ui2 = useUi((value) => value);
     const roster = useRoster((value) => value);
     if (ui2.details === null) return (0, import_react60.createElement)("div", { className: "bt-tab-empty" }, deps.t("Nothing is open"));
@@ -25578,6 +25602,7 @@ function installRightTab(ctx, deps) {
       useComputer: props.useComputer ?? useComputer
     });
   };
+  const Body = (props) => (0, import_react60.createElement)(TabBoundary, null, (0, import_react60.createElement)(Panel, props));
   ctx.inject(["sidebarRight", "sidebarRightTabs"], (scope) => {
     scope.effect(() => scope.sidebarRightTabs.register({
       id: BOT_TAB_ID,

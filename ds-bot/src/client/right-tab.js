@@ -5,7 +5,7 @@
 // seat. Living there instead of in our own fixed aside means the column and its
 // divider keep owning the geometry, links open beside us, and neither side has to
 // fold the other away.
-import { createElement as h, useSyncExternalStore } from 'react'
+import { Component, createElement as h, useSyncExternalStore } from 'react'
 import { BotPanel } from './browser-pane.js'
 
 /** Registration id of our page type; also the keyed seat key. */
@@ -15,6 +15,31 @@ export const BOT_TAB_KIND = 'botpanel'
 
 /** Turn one of our stores into the selector hook the panel's children expect. */
 const hookFor = (source) => (selector) => useSyncExternalStore(source.subscribe, () => selector(source.getSnapshot()))
+
+/**
+ * Keep a failing panel from blanking the whole column: say what broke, in place.
+ */
+class TabBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+
+  componentDidCatch(error) {
+    console.error('[ds-bot] the right-column panel failed:', error)
+  }
+
+  render() {
+    if (this.state.error === null) return this.props.children
+    return h('div', { className: 'bt-tab-error', role: 'alert' },
+      h('strong', null, 'Bot 面板渲染失败'),
+      h('pre', null, String(this.state.error?.stack ?? this.state.error)))
+  }
+}
 
 /**
  * Declare the page type and its body. The returned handle lets the surface open the
@@ -31,7 +56,7 @@ export function installRightTab(ctx, deps) {
   const useBrowserPages = hookFor(deps.browserPages)
   const useBrowserHolds = deps.browserHolds ? hookFor(deps.browserHolds) : undefined
   const useComputer = deps.computer ? hookFor(deps.computer) : undefined
-  const Body = (props) => {
+  const Panel = (props) => {
     const ui = useUi(value => value)
     const roster = useRoster(value => value)
     if (ui.details === null) return h('div', { className: 'bt-tab-empty' }, deps.t('Nothing is open'))
@@ -44,6 +69,7 @@ export function installRightTab(ctx, deps) {
       useComputer: props.useComputer ?? useComputer,
     })
   }
+  const Body = (props) => h(TabBoundary, null, h(Panel, props))
   ctx.inject(['sidebarRight', 'sidebarRightTabs'], (scope) => {
     scope.effect(() => scope.sidebarRightTabs.register({
       id: BOT_TAB_ID,
