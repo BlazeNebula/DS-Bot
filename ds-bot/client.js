@@ -3641,17 +3641,15 @@ html:not([data-windows-titlebar]) [class*="_footArea"],:not([class*="_collapsed"
 [class*="_footArea"] button[aria-label="Settings"]{width:auto!important;padding:0!important;background:none!important;border-radius:50%!important;height:auto!important}
 [class*="_widthHandle"]{display:none!important}
 /* The drag edges chat-width.js puts back: the shell's own handles are hidden above,
-   because a Bot surface pins the column and they had nothing to move. A 24px catching
-   strip butts up against the column and runs the full transcript height; hovering shows
-   a faint full-height track, and the rule itself lights up as a 200px window fading out
-   from where the pointer is, so it is obvious when the strip has been caught. */
-.bt-wgrip{position:fixed;width:24px;z-index:20;cursor:col-resize;touch-action:none;background:none}
-.bt-wgrip::before{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--bt-line-2);opacity:0;pointer-events:none}
-.bt-wgrip::after{content:"";position:absolute;top:0;bottom:0;width:2px;border-radius:999px;pointer-events:none;opacity:0;background:linear-gradient(to bottom,transparent calc(var(--bt-wgrip-y,50%) - 100px),var(--bt-ink-2) calc(var(--bt-wgrip-y,50%) - 60px),var(--bt-ink-2) calc(var(--bt-wgrip-y,50%) + 60px),transparent calc(var(--bt-wgrip-y,50%) + 100px))}
-.bt-wgrip[data-side=left]::before,.bt-wgrip[data-side=left]::after{right:0}
-.bt-wgrip[data-side=right]::before,.bt-wgrip[data-side=right]::after{left:0}
-.bt-wgrip:hover::before,.bt-wgrip[data-dragging]::before{opacity:.45}
-.bt-wgrip:hover::after,.bt-wgrip[data-dragging]::after{opacity:1}
+   because a Bot surface pins the column and they had nothing to move. Everything is
+   sized from the root font and the viewport rather than a fixed pixel budget: the strip
+   spans 1.5rem to 2.5rem, straddles the column edge so the rule sits in its middle, and
+   the lit window is a share of the transcript height instead of a fixed run of pixels. */
+.bt-wgrip{position:fixed;width:clamp(1.5rem,2.2vw,2.5rem);z-index:20;cursor:col-resize;touch-action:none;background:none;outline:none}
+.bt-wgrip::before{content:"";position:absolute;top:0;bottom:0;left:50%;translate:-50% 0;width:max(1px,.0625rem);background:var(--bt-line-2);opacity:0;pointer-events:none}
+.bt-wgrip::after{content:"";position:absolute;top:0;bottom:0;left:50%;translate:-50% 0;width:max(2px,.125rem);border-radius:999px;pointer-events:none;opacity:0;background:linear-gradient(to bottom,transparent calc(var(--bt-wgrip-y,50%) - 12%),var(--bt-ink-2) calc(var(--bt-wgrip-y,50%) - 7%),var(--bt-ink-2) calc(var(--bt-wgrip-y,50%) + 7%),transparent calc(var(--bt-wgrip-y,50%) + 12%))}
+.bt-wgrip:hover::before,.bt-wgrip:focus-visible::before,.bt-wgrip[data-dragging]::before{opacity:.45}
+.bt-wgrip:hover::after,.bt-wgrip:focus-visible::after,.bt-wgrip[data-dragging]::after{opacity:1}
 .bt-wgrip[data-dragging]{z-index:21}
 
 .bt-voice-pane{flex-direction:column;align-items:center;justify-content:center;animation:bt-fade .2s ease-out}
@@ -4385,9 +4383,10 @@ function installContentWidth() {
     const box = node.getBoundingClientRect();
     const left = box.left + Math.max(0, (box.width - width) / 2);
     for (const [side, grip] of grips) {
+      const strip = grip.offsetWidth || 24;
       grip.style.top = `${box.top}px`;
       grip.style.height = `${box.height}px`;
-      grip.style.left = side === "left" ? `${left - 24}px` : `${left + width}px`;
+      grip.style.left = side === "left" ? `${left - strip / 2}px` : `${left + width - strip / 2}px`;
     }
   };
   const publish2 = () => {
@@ -4451,14 +4450,31 @@ function installContentWidth() {
     const box = grip.getBoundingClientRect();
     grip.style.setProperty("--bt-wgrip-y", `${Math.round(event.clientY - box.top)}px`);
   };
+  const nudge = (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const node = column();
+    if (node === null) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 64 : 16;
+    const outward = event.key === "ArrowRight" ? step : -step;
+    const base = resolveContentWidth(node.offsetWidth, readContentWidthPreference());
+    const next = resolveContentWidth(node.offsetWidth, base + outward * 2);
+    root.style.setProperty("--bt-chat-content-width", `${next}px`);
+    persist(next);
+    place(node, next);
+  };
   for (const side of ["left", "right"]) {
     const grip = document.createElement("div");
     grip.className = "bt-wgrip";
     grip.dataset.side = side;
-    grip.setAttribute("aria-hidden", "true");
+    grip.tabIndex = 0;
+    grip.setAttribute("role", "separator");
+    grip.setAttribute("aria-orientation", "vertical");
+    grip.setAttribute("aria-label", "Resize the conversation column");
     grip.addEventListener("pointerenter", track);
     grip.addEventListener("pointermove", track);
     grip.addEventListener("pointerdown", (event) => onPointerDown(side, event));
+    grip.addEventListener("keydown", nudge);
     document.body.appendChild(grip);
     grips.set(side, grip);
   }

@@ -58,12 +58,13 @@ export function installContentWidth() {
   const place = (node, width) => {
     const box = node.getBoundingClientRect()
     const left = box.left + Math.max(0, (box.width - width) / 2)
-    // The catching strip is 24px wide and butts up against the column, so the pointer
-    // only has to touch the gutter next to the text instead of hunting for a thin seam.
+    // The strip is sized in CSS and straddles the column edge, so the rule sits dead
+    // centre of the area that actually catches the pointer.
     for (const [side, grip] of grips) {
+      const strip = grip.offsetWidth || 24
       grip.style.top = `${box.top}px`
       grip.style.height = `${box.height}px`
-      grip.style.left = side === 'left' ? `${left - 24}px` : `${left + width}px`
+      grip.style.left = side === 'left' ? `${left - strip / 2}px` : `${left + width - strip / 2}px`
     }
   }
 
@@ -136,14 +137,34 @@ export function installContentWidth() {
     grip.style.setProperty('--bt-wgrip-y', `${Math.round(event.clientY - box.top)}px`)
   }
 
+  // Dragging must not be the only way to change the width, so each handle also answers
+  // to the arrow keys: right widens, left narrows, Shift takes a longer step.
+  const nudge = (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    const node = column()
+    if (node === null) return
+    event.preventDefault()
+    const step = event.shiftKey ? 64 : 16
+    const outward = event.key === 'ArrowRight' ? step : -step
+    const base = resolveContentWidth(node.offsetWidth, readContentWidthPreference())
+    const next = resolveContentWidth(node.offsetWidth, base + outward * 2)
+    root.style.setProperty('--bt-chat-content-width', `${next}px`)
+    persist(next)
+    place(node, next)
+  }
+
   for (const side of ['left', 'right']) {
     const grip = document.createElement('div')
     grip.className = 'bt-wgrip'
     grip.dataset.side = side
-    grip.setAttribute('aria-hidden', 'true')
+    grip.tabIndex = 0
+    grip.setAttribute('role', 'separator')
+    grip.setAttribute('aria-orientation', 'vertical')
+    grip.setAttribute('aria-label', 'Resize the conversation column')
     grip.addEventListener('pointerenter', track)
     grip.addEventListener('pointermove', track)
     grip.addEventListener('pointerdown', (event) => onPointerDown(side, event))
+    grip.addEventListener('keydown', nudge)
     document.body.appendChild(grip)
     grips.set(side, grip)
   }
