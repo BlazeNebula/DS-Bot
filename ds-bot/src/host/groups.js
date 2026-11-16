@@ -1469,18 +1469,18 @@ export function install(rt) {
         yield* next()
         return
       }
-      // Plugins append context as user-role messages (time, memory), so only a message
-      // from the user, a scheduled task, a Bot's post, or a batch of annotations after
-      // the last model or tool step starts a relay.
-      const opens = message => message.role === 'user'
-        && (message.source?.kind === 'user' || message.source?.kind === 'schedule' || message.source?.kind === 'annotation' || (message.source?.kind === SOURCE_KIND && (message.source.role === 'post' || message.source.role === 'kickoff' || message.source.role === 'goal')))
-      // What a Bot can actually read: text, pictures or files carried as parts, or the
-      // annotations themselves. A message with neither is empty whatever asked for it.
+      // A message opens a relay when a person put it there: the harness marks its own
+      // injections with a `form` (time, memory, reminders, catalogs), while a Bot's post
+      // arrives as `relay`. Nothing is turned away by name, so content a plugin carries
+      // reaches the group without this file learning which plugin that was.
+      const injected = message => typeof message.source?.form === 'string' && message.source.form !== 'relay'
+      // What a Bot can actually read: text, pictures or files carried as parts. A message
+      // with none of them is empty, whatever carried it.
       const carries = (message) => {
-        if (message.source?.kind === 'annotation') return true
         const parts = Array.isArray(message.content) ? message.content : []
         return parts.some(part => part?.type !== 'text' || String(part?.text ?? '').trim() !== '')
       }
+      const opens = message => message.role === 'user' && !injected(message)
       const latest = [...options.messages].reverse()
         .find(message => message.role === 'assistant' || message.role === 'tool' || opens(message))
       if (latest?.role !== 'user') {

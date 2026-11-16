@@ -104,6 +104,14 @@ export function annotationPost(text) {
   return `【${lines.length} 条批注】\n${lines.join('\n')}`
 }
 
+// What a room shows for the words a message carried: a batch of annotations becomes a line
+// the Bots can answer, anything else goes as it was written. One entry point, so a carrier
+// added later needs no branch of its own here.
+export function roomPostText(text) {
+  const line = annotationPost(text)
+  return line === '' ? text : line
+}
+
 // A tool call some models write into their text instead of making it (the XML-like
 // form of their own chat template).
 const WRITTEN_CALL = /<tool_call>\s*<function=|<function=[\w.-]+>\s*<parameter=/
@@ -857,33 +865,36 @@ export function install(rt) {
               claimTrigger(id, entry, info)
             } else if (rt.workOf?.(entry.info) !== run.parent) entry.later = [...(entry.later ?? []), { info, text: textOf(event.data.content) }]
           }
-        } else if (source?.kind === 'annotation' && rt.roomOf(id)) {
-          // Annotations are the user's words in another carrier: post them as a line so
-          // the group's Bots answer them like any other message.
-          const line = annotationPost(textOf(event.data.content))
-          if (line !== '') queueRoomMessage(rt.roomOf(id).id, { text: line })
-        } else if (source?.kind === 'user' || source?.kind === REPLY_KIND) {
-          if (rt.roomOf(id) && source.kind === 'user') {
+        } else if (source?.kind === 'annotation' || source?.kind === 'user' || source?.kind === REPLY_KIND) {
+          // Whatever carried the words — the user, a plugin's annotations, a carrier added
+          // later — one path posts them to the room, so a new plugin is answered without
+          // this file learning that the plugin exists.
+          if (rt.roomOf(id) && (source.kind === 'user' || source.kind === 'annotation')) {
             const content = Array.isArray(event.data.content) ? event.data.content : []
             const images = content.filter(block => block?.type === 'image' && !block.offloaded).map(block => block.attachment)
             const files = content.filter(block => block?.type === 'file' && block.attachment !== undefined).map(block => block.attachment)
-            queueRoomMessage(rt.roomOf(id).id, { text: textOf(event.data.content), ...(images.length > 0 ? { images } : {}), ...(files.length > 0 ? { files } : {}), ...(viaOf(source) ? { via: viaOf(source) } : {}) })
+            const text = roomPostText(textOf(event.data.content))
+            if (text !== '' || images.length > 0 || files.length > 0) {
+              queueRoomMessage(rt.roomOf(id).id, { text, ...(images.length > 0 ? { images } : {}), ...(files.length > 0 ? { files } : {}), ...(viaOf(source) ? { via: viaOf(source) } : {}) })
+            }
           }
-          const own = rt.chatOwners.get(id)
-          if (own !== undefined) rt.userWrote(own)
-          // Any user message answers or supersedes the open question card and view card.
-          let dropped = false
-          if (state.questions[id] !== undefined) {
-            rt.closeCard(id, state.questions[id], 'replied')
-            delete state.questions[id]
-            dropped = true
+          if (source.kind !== 'annotation') {
+            const own = rt.chatOwners.get(id)
+            if (own !== undefined) rt.userWrote(own)
+            // Any user message answers or supersedes the open question card and view card.
+            let dropped = false
+            if (state.questions[id] !== undefined) {
+              rt.closeCard(id, state.questions[id], 'replied')
+              delete state.questions[id]
+              dropped = true
+            }
+            if (state.views?.[id] !== undefined) {
+              rt.closeCard(id, state.views[id], 'replied')
+              delete state.views[id]
+              dropped = true
+            }
+            if (dropped) void rt.save().catch(() => {})
           }
-          if (state.views?.[id] !== undefined) {
-            rt.closeCard(id, state.views[id], 'replied')
-            delete state.views[id]
-            dropped = true
-          }
-          if (dropped) void rt.save().catch(() => {})
         }
         break
       }
