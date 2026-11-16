@@ -55,6 +55,25 @@ export function installContentWidth() {
 
   const column = () => document.querySelector(COLUMN)
 
+  // The shell derives its column width from its own variable, and a shell update began
+  // defining that on the conversation element itself, so a stylesheet override of ours
+  // no longer reaches the column. Writing the width inline on that element wins whatever
+  // the stylesheet says, and answering the shell's own variable keeps our drag and the
+  // shell's bookkeeping in step.
+  let written = null
+  const apply = (node, width) => {
+    root.style.setProperty('--bt-chat-content-width', `${width}px`)
+    node.style.setProperty('--dsh-chat-content-width', `${width}px`)
+    node.style.setProperty('--dsh-chat-user-width', `${width}px`)
+    written = node
+  }
+  const release = () => {
+    if (written === null) return
+    written.style.removeProperty('--dsh-chat-content-width')
+    written.style.removeProperty('--dsh-chat-user-width')
+    written = null
+  }
+
   const place = (node, width) => {
     const box = node.getBoundingClientRect()
     const left = box.left + Math.max(0, (box.width - width) / 2)
@@ -73,7 +92,7 @@ export function installContentWidth() {
     const node = column()
     if (node === null) return
     const width = resolveContentWidth(node.offsetWidth, readContentWidthPreference())
-    root.style.setProperty('--bt-chat-content-width', `${width}px`)
+    apply(node, width)
     place(node, width)
   }
 
@@ -109,7 +128,7 @@ export function installContentWidth() {
       const dx = moveEvent.clientX - origin
       const outward = side === 'right' ? dx : -dx
       latest = resolveContentWidth(box.width, base + outward * 2)
-      root.style.setProperty('--bt-chat-content-width', `${latest}px`)
+      apply(node, latest)
       place(node, latest)
     }
     const finish = (commit) => {
@@ -148,7 +167,7 @@ export function installContentWidth() {
     const outward = event.key === 'ArrowRight' ? step : -step
     const base = resolveContentWidth(node.offsetWidth, readContentWidthPreference())
     const next = resolveContentWidth(node.offsetWidth, base + outward * 2)
-    root.style.setProperty('--bt-chat-content-width', `${next}px`)
+    apply(node, next)
     persist(next)
     place(node, next)
   }
@@ -185,6 +204,7 @@ export function installContentWidth() {
     if (frame !== null) cancelAnimationFrame(frame)
     for (const grip of grips.values()) grip.remove()
     grips.clear()
+    release()
     root.style.removeProperty('--bt-chat-content-width')
   }
 }
