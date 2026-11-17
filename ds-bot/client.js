@@ -4402,9 +4402,10 @@ function installContentWidth() {
     const left = box.left + Math.max(0, (box.width - width) / 2);
     for (const [side, grip] of grips) {
       const strip = grip.offsetWidth || 24;
+      const clear = Math.round(strip / 2);
       grip.style.top = `${box.top}px`;
       grip.style.height = `${box.height}px`;
-      grip.style.left = side === "left" ? `${left - strip}px` : `${left + width}px`;
+      grip.style.left = side === "left" ? `${left - strip - clear}px` : `${left + width + clear}px`;
     }
   };
   const publish2 = () => {

@@ -78,12 +78,16 @@ export function installContentWidth() {
     const box = node.getBoundingClientRect()
     const left = box.left + Math.max(0, (box.width - width) / 2)
     // The strip sits wholly in the gutter and the rule is centred in it, so the rule
-    // stands half a strip clear of the text instead of merging with its edge.
+    // stands half a strip clear of the text instead of merging with its edge. Another
+    // half strip of clearance keeps the pointer target off the last character of a
+    // line: a strip flush with the column edge swallows a selection drag that starts
+    // at the end of the text and turns it into a width drag.
     for (const [side, grip] of grips) {
       const strip = grip.offsetWidth || 24
+      const clear = Math.round(strip / 2)
       grip.style.top = `${box.top}px`
       grip.style.height = `${box.height}px`
-      grip.style.left = side === 'left' ? `${left - strip}px` : `${left + width}px`
+      grip.style.left = side === 'left' ? `${left - strip - clear}px` : `${left + width + clear}px`
     }
   }
 
