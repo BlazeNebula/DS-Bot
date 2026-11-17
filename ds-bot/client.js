@@ -13417,9 +13417,17 @@ function Bubble({ text, index, roster, selfId, actions, sessionId, msgKey, menti
       "div",
       { className: "bt-msg-line" },
       lead,
+      // 外壳的卡片渲染器（genui）只认带 assistant-step 锚点的消息，Bot 气泡自己补上
+      // 这三个标记，它扫到围栏才会接管。
       (0, import_react31.createElement)(
         "div",
-        { className: "bt-bubble", "data-folded": folded || void 0 },
+        {
+          className: "bt-bubble",
+          "data-folded": folded || void 0,
+          "data-chat-flow-kind": "assistant-step",
+          "data-chat-anchor-key": key,
+          "data-chat-node-key": key
+        },
         control ? (0, import_react31.createElement)("div", { className: "bt-fold-body" }, area) : area,
         control
       ),

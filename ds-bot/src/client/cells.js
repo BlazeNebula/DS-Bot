@@ -104,7 +104,15 @@ function Bubble({ text, index, roster, selfId, actions, sessionId, msgKey, menti
   return h('div', { ref: row, className: 'bt-msg', onClick: tapTools },
     h('div', { className: 'bt-msg-line' },
       lead,
-      h('div', { className: 'bt-bubble', 'data-folded': folded || undefined },
+      // 外壳的卡片渲染器（genui）只认带 assistant-step 锚点的消息，Bot 气泡自己补上
+      // 这三个标记，它扫到围栏才会接管。
+      h('div', {
+        className: 'bt-bubble',
+        'data-folded': folded || undefined,
+        'data-chat-flow-kind': 'assistant-step',
+        'data-chat-anchor-key': key,
+        'data-chat-node-key': key,
+      },
         control ? h('div', { className: 'bt-fold-body' }, area) : area,
         control),
       live ? null : h(MessageTools, { text: folded ? text : shown, name: roster.byId[selfId]?.name ?? t('Bot'), sessionId, react: key ? emoji => actions.toggleReaction(msgKey, index, emoji) : undefined, actions, open: toolsOpen })),
