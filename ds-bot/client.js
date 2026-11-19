@@ -16641,13 +16641,13 @@ html:not([data-windows-titlebar]) .bt-title-toggle{position:fixed;left:12px;top:
 /* The footer ends in the Bot row: the whale's settings seat, then the account menu
    when no plugin holds that seat. Every other plugin's entry takes a whole row above
    it, in the shell's order, so none of them squeezes the Bot row. */
-[class*="_footArea"]{grid-template-columns:auto minmax(0,1fr);grid-auto-flow:row dense;align-items:center;gap:4px 9px;padding:8px 6px 6px!important}
-/* DSH hides the footer of a collapsed sidebar under a Windows title bar; the grid
-   stays out of that one place. */
-html:not([data-windows-titlebar]) [class*="_footArea"],:not([class*="_collapsed"])>[class*="_footArea"]{display:grid!important}
-[class*="_footArea"]>[class*="_footerActions"],[class*="_footArea"]>[class*="_footerActions"]>div{display:contents!important}
-[class*="_footArea"]>[class*="_footerActions"]>div>*{grid-column:1/-1}
-[class*="_footArea"]>[class*="_settingsArea"]{grid-column:1;order:1;width:auto!important}
+/* The footer is one stretch column, so a row some other plugin registers in the footer
+   action slot (a bill, a meter, a status line) keeps its own height and width above our
+   rows instead of landing in a grid cell and being squeezed. */
+[class*="_footArea"]{display:flex!important;flex-direction:column;align-items:stretch;gap:2px;padding:8px 6px 6px!important}
+[class*="_footArea"]>[class*="_footerActions"],[class*="_footArea"]>[class*="_settingsArea"],
+[class*="_footerActions"]>div,[class*="_settingsArea"]>div{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+[class*="_footerActions"]>*,[class*="_settingsArea"]>*{width:100%;min-width:0}
 [class*="_footArea"] button[aria-label="Settings"]{width:auto!important;padding:0!important;background:none!important;border-radius:50%!important;height:auto!important}
 [class*="_widthHandle"]{display:none!important}
 /* The drag edges chat-width.js puts back: the shell's own handles are hidden above,
@@ -46874,7 +46874,7 @@ function apply(ctx) {
     () => shadow("sidebar.workspaces", { priority: BOT_PRIORITY, inject: face }, TeamSidebar),
     () => shadow("sidebar.brand.mark", { priority: BOT_PRIORITY }, BrandMark),
     () => shadow("sidebar.brand.name", { priority: BOT_PRIORITY }, BrandName),
-    () => shadow("sidebar.footer.action", { id: "bot-account", order: -200, inject: face }, FooterAccount),
+    () => shadow("sidebar.footer.action", { id: "bot-account", order: 900, inject: face }, FooterAccount),
     () => shadow("settings.trigger", { priority: BOT_PRIORITY }, YouAvatar),
     // The whale wins the seat over a shell account plugin's own launcher (the
     // Desktop's "··· More"), which comes back in Agent mode.
@@ -46964,7 +46964,7 @@ function apply(ctx) {
   ];
   ctx.effect(() => installCompiledStyles(RETURN_TOKENS + RETURN_CSS, "return"), "ds-bot: return styles");
   ctx.effect(() => installCompiledStyles(COMPUTER_CSS, "computer"), "ds-bot: computer styles");
-  shadow("sidebar.footer.action", { id: "bot-return", order: -300, inject: face }, BotReturn);
+  shadow("sidebar.footer.action", { id: "bot-return", order: 910, inject: face }, BotReturn);
   ctx.effect(() => {
     let previous;
     const sync = () => {
