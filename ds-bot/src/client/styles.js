@@ -817,6 +817,10 @@ html:not([data-windows-titlebar]) .bt-title-toggle{position:fixed;left:12px;top:
    sender's avatar) line up with the bubble alone. */
 .bt-msg-line{position:relative;display:flex;align-items:flex-end;gap:8px;max-width:100%}
 .bt-msg-line>.bt-bubble{max-width:none;min-width:0}
+/* A genui card roots an inline-size container, so it reports no intrinsic width of its
+   own and a bubble holding one would shrink to its longest text line. A message that
+   carries a card takes the whole row instead, so the card's tables can use it. */
+.bt-msg:has([data-genui]),.bt-msg-line:has([data-genui]),.bt-msg-line>.bt-bubble:has([data-genui]){width:100%}
 /* The same bubble width as beside an avatar column: the share of (100% - 30px), plus the 30px. */
 .bt-astack[data-lead]>.bt-msg{max-width:min(calc(var(--bt-msg-w) * (100% - 30px) + 30px),calc(100% - 82px))}
 /* The indent of earlier rows comes out of their line, so their toolbar keeps its 82px too. */
